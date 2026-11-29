@@ -52,8 +52,10 @@
 #define RAM_SIZE	0x10000u
 
 // Sound: dac and pwm
+#if !defined(NO_SOUND)
 #define DAC_SOUND	25
 #define PWM_SOUND	25
+#endif
 
 // Storage
 #if !defined(NO_STORAGE) && !defined(USE_SD) && !defined(USE_LITTLEFS) && !defined(USE_SPIFFS)
