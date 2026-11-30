@@ -6,7 +6,7 @@
 #include "hardware.h"
 #include "sound_dac.h"
 
-#if defined(DAC_SOUND) && defined(ARDUINO_ARCH_esp32)
+#if defined(DAC_SOUND) && defined(ARDUINO_ARCH_ESP32)
 #pragma message "DAC enabled"
 
 static DAC *s;

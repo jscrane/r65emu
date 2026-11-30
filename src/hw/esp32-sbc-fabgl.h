@@ -1,5 +1,6 @@
 // Olimex SBC FabGL
 // https://www.olimex.com/Products/Retro-Computers/ESP32-SBC-FabGL/open-source-hardware
+#pragma once
 
 // Display
 #if !defined(USE_OWN_DISPLAY) && !defined(USE_HOST_DISPLAY)
@@ -11,7 +12,6 @@
 #endif
 
 // builtin VGAMode::MODE320x240 doesn't work properly on this board
-#include <VGA/Mode.h>
 #define VGA_320x240	Mode(8, 48, 24, 320, 11, 2, 31, 480, 2, 12100000, 1, 1)
 #define VGA_400x300	VGAMode::MODE400x300
 #define VGA_640x480	VGAMode::MODE640x480
@@ -50,8 +50,10 @@
 #define RAM_SIZE	0x10000u
 
 // Sound: dac and pwm
+#if !defined(NO_SOUND)
 #define DAC_SOUND	25
 #define PWM_SOUND	25
+#endif
 
 // Storage
 #if !defined(NO_STORAGE) && !defined(USE_SD) && !defined(USE_LITTLEFS) && !defined(USE_SPIFFS)

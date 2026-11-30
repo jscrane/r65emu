@@ -1,0 +1,76 @@
+{
+  "name": "r65emu",
+  "version": "1.10.2",
+  "description": "8-bit Microcomputer Emulation Library: 6502, 8080, Z80 and 68008 processors",
+  "keywords": [
+    "emulation",
+    "6502",
+    "8080",
+    "z80",
+    "68008",
+    "retrocomputing"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jscrane/r65emu.git"
+  },
+  "authors": [
+    {
+      "name": "Stephen Crane",
+      "email": "jscrane@gmail.com",
+      "maintainer": true
+    }
+  ],
+  "frameworks": "arduino",
+  "platforms": [
+    "espressif32",
+    "espressif8266",
+    "raspberrypi"
+  ],
+  "headers": "r65emu.h",
+  "build": {
+    "libLDFMode": "chain+"
+  },
+  "dependencies": [
+    {
+      "owner": "adafruit",
+      "name": "Adafruit GFX Library",
+      "version": "*"
+    },
+    {
+      "owner": "bodmer",
+      "name": "TFT_eSPI",
+      "version": "*",
+      "platforms": [
+        "espressif32",
+        "espressif8266"
+      ]
+    },
+    {
+      "name": "PicoDVI",
+      "version": "https://github.com/adafruit/PicoDVI.git",
+      "platforms": [
+        "raspberrypi"
+      ]
+    },
+    {
+      "name": "PS2KeyAdvanced",
+      "version": "https://github.com/techpaul/PS2KeyAdvanced.git"
+    },
+    {
+      "name": "PS2KeyMap",
+      "version": "https://github.com/techpaul/PS2KeyMap.git"
+    },
+    {
+      "name": "PS2KeyRaw",
+      "version": "https://github.com/techpaul/PS2KeyRaw.git"
+    },
+    {
+      "name": "ESP32Lib",
+      "version": "https://github.com/bitluni/ESP32Lib.git",
+      "platforms": [
+        "espressif32"
+      ]
+    }
+  ]
+}
