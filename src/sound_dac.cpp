@@ -48,7 +48,7 @@ const uint8_t *DAC::play(const uint8_t *bytes, unsigned size) {
 
 	portENTER_CRITICAL(&mux);
 	const uint8_t *play = (const uint8_t *)_bytes;
-	if (_off == _size) {
+	if (_off >= _size) {
 		_bytes = bytes;
 		_size = size;
 		_off = _header;

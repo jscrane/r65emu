@@ -1,8 +1,9 @@
 #pragma once
 
+#include <stdint.h>
 #include <hardware.h>
 
-#if defined(DAC_SOUND)
+#if defined(DAC_SOUND) && defined(ARDUINO_ARCH_ESP32)
 #include <driver/dac.h>
 #endif
 
@@ -15,8 +16,8 @@ public:
 	void on_tick();
 
 private:
-	volatile const uint8_t *_bytes;
-	volatile unsigned _size, _off;
+	const volatile uint8_t *_bytes = 0;
+	volatile unsigned _size = 0, _off = 0;
 
 #if defined(DAC_SOUND)
 	dac_channel_t _channel;
