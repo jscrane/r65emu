@@ -1,5 +1,7 @@
 #pragma once
 
+#include <hardware.h>
+
 #if defined(DAC_SOUND)
 #include <driver/dac.h>
 #endif

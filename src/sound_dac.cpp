@@ -7,7 +7,6 @@
 #pragma message "DAC enabled"
 
 #include <Arduino.h>
-#include <driver/timer.h>
 #include "sound_dac.h"
 
 static portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
@@ -20,8 +19,9 @@ static void IRAM_ATTR timer_callback(void *arg) {
 }
 
 void IRAM_ATTR DAC::on_tick() {
+
 	if (_bytes && _off < _size) {
-		dac_output_voltage(_channel, _bytes[_off]);
+		dac_output_voltage(_channel, pgm_read_byte(_bytes + _off));
 		_off = _off + 1;
 	} else if (_bytes) {
 		_bytes = 0;
@@ -29,7 +29,7 @@ void IRAM_ATTR DAC::on_tick() {
 	}
 }
 
-DAC::DAC(unsigned pin, size_t header): _header(header) {
+DAC::DAC(unsigned pin, unsigned header): _header(header) {
 
 	if (pin == 25)
 		_channel = DAC_CHAN_0;
@@ -61,12 +61,4 @@ const uint8_t *DAC::play(const uint8_t *bytes, unsigned size) {
 
 #else
 #pragma message "No DAC"
-
-// does nothing by default
-void DAC::begin(unsigned pin, unsigned freq) {
-}
-
-const uint8_t *DAC::play(const uint8_t *bytes, unsigned size) {
-	return 0;
-}
 #endif
