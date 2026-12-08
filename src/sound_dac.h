@@ -5,6 +5,8 @@
 
 #if defined(DAC_SOUND) && defined(ARDUINO_ARCH_ESP32)
 #include <driver/dac.h>
+#elif defined(DAC_SOUND) && defined(ARDUINO_ARCH_RP2040)
+#include <pico/time.h>
 #endif
 
 class DAC {
@@ -19,8 +21,11 @@ private:
 	const volatile uint8_t *_bytes = 0;
 	volatile unsigned _size = 0, _off = 0;
 
-#if defined(DAC_SOUND)
+#if defined(DAC_SOUND) && defined(ARDUINO_ARCH_ESP32)
 	dac_channel_t _channel;
+#elif defined(DAC_SOUND) && defined(ARDUINO_ARCH_RP2040)
+	unsigned _pin;
+	repeating_timer_t _timer;
 #endif
 	const unsigned _header;
 };
