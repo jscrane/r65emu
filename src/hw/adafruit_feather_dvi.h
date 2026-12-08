@@ -2,12 +2,13 @@
 // https://www.adafruit.com/product/5710
 #pragma once
 
-// FIXME:
-// #define DAC_SOUND
-// see https://arduino-pico.readthedocs.io/en/stable/i2s.html
-
+#if !defined(NO_SOUND)
 #if !defined(PWM_SOUND)
 #define PWM_SOUND	6
+#endif
+#if !defined(DAC_SOUND)
+#define DAC_SOUND	6
+#endif
 #endif
 
 // PS/2 keyboard
