@@ -21,10 +21,6 @@
 #define VGA_RESOLUTION	VGA_320x240
 #endif
 
-#if !defined(VGA_DEFAULT_FONT)
-#define VGA_DEFAULT_FONT	Font6x8
-#endif
-
 // 6-bit VGA pins
 #define R0_PIN	21
 #define R1_PIN	22

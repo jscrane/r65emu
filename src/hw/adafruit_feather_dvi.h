@@ -51,10 +51,6 @@
 #define DVI_DOUBLE_BUFFERED	false
 //#define DVI_DOUBLE_BUFFERED	true
 #endif
-
-#if !defined(DVI_DEFAULT_FONT)
-#define DVI_DEFAULT_FONT	0
-#endif
 #endif
 
 // 64kB RAM

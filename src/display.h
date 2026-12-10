@@ -61,6 +61,11 @@ public:
 	}
 	bool begin(uint16_t bg, uint16_t fg, orientation_t o);
 
+	void setFont(const GFXfont *f = NULL) {
+		Adafruit_GFX::setFont(f);
+		_cw = _ch = 0;
+	}
+
 	void setScreenChars(uint16_t cols, uint16_t rows, uint8_t centering = CENTER_SCREEN) {
 		setScreen(cols * charWidth(), rows * charHeight(), centering);
 	}

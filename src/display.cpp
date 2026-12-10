@@ -14,7 +14,6 @@
 #if defined(USE_ESPI)
 #pragma message "Configure TFT_eSPI in Makefile or <TFT_eSPI/User_Setup.h>"
 #include <TFT_eSPI.h>
-#include <Fonts/GFXFF/gfxfont.h>
 
 static TFT_eSPI tft;
 Display::Display(): Adafruit_GFX(tft.width(), tft.height()) {
@@ -24,11 +23,6 @@ Display::Display(): Adafruit_GFX(tft.width(), tft.height()) {
 #elif defined(USE_VGA)
 #pragma message ("Bitluni VGA configured: " STR(VGA_RESOLUTION) )
 #include <ESP32Video.h>
-
-#if !defined(VGA_DEFAULT_FONT)
-#define VGA_DEFAULT_FONT	Font6x8
-#endif
-#include STR(Ressources/VGA_DEFAULT_FONT.h)
 
 #if VGA_BIT_DEPTH == 6
 static VGA6Bit vga;
@@ -250,6 +244,14 @@ uint16_t Display::charWidth() {
 	return _cw;
 }
 
+#if !defined(DISPLAY_DEFAULT_FONT)
+#define DISPLAY_DEFAULT_FONT	0
+#endif
+
+#if !defined(DISPLAY_TEXT_SIZE_Y)
+#define DISPLAY_TEXT_SIZE_Y	1
+#endif
+
 bool Display::begin(uint16_t bg, uint16_t fg, orientation_t orient) {
 
 	bool ok = true;
@@ -257,11 +259,6 @@ bool Display::begin(uint16_t bg, uint16_t fg, orientation_t orient) {
 	_cw = _ch = 0;
 
 #if defined(USE_ESPI)
-	#if defined(LOAD_GFXFF)
-	tft.setFreeFont(ESPI_DEFAULT_FONT);
-	#else
-	tft.setTextFont(ESPI_DEFAULT_FONT? (uintptr_t)font: 1);
-	#endif
 	DBG_DSP("ESPI");
 
 #elif defined(USE_DVI)
@@ -276,7 +273,6 @@ bool Display::begin(uint16_t bg, uint16_t fg, orientation_t orient) {
 	for (int i = 0; i < nextcol; i++)
 		dvi.setColor(i, colours[i]);
 	#endif
-	dvi.setFont((const GFXfont *)DVI_DEFAULT_FONT);
 	DBG_DSP("DVI: %s %d %s: %s", STR(DVI_RESOLUTION), DVI_BIT_DEPTH, STR(DVI_CONFIG), success(ok));
 
 #elif defined(USE_VGA)
@@ -291,16 +287,17 @@ bool Display::begin(uint16_t bg, uint16_t fg, orientation_t orient) {
 		#pragma error "Unsupported bit-depth!"
 		#endif
 		init = true;
-		DBG_DSP("VGA: mode: %s font: %s bit-depth: %d: %s", STR(VGA_RESOLUTION), STR(VGA_DEFAULT_FONT), VGA_BIT_DEPTH, success(ok));
+		DBG_DSP("VGA: mode: %s bit-depth: %d: %s", STR(VGA_RESOLUTION), VGA_BIT_DEPTH, success(ok));
 	}
-	vga.setFont(VGA_DEFAULT_FONT);
 
 #else
 	DBG_DSP("display???");
 	ok = false;
 #endif
+	setFont((const GFXfont *)DISPLAY_DEFAULT_FONT);
 	setRotation(orient);
 	setTextColor(fg, bg);
+	setTextSize(1, DISPLAY_TEXT_SIZE_Y);
 	_oxstat = _width;
 	DBG_INI("display: %dx%d: %s", _width, _height, success(ok));
 	return ok;
@@ -329,15 +326,15 @@ void Display::setRotation(uint8_t r) {
 
 void Display::status(const char *s) {
 
-	int16_t x, y;
+	int16_t x, y, x1, y1;
 	uint16_t w, h;
-	getTextBounds(s, 0, 0, &x, &y, &w, &h);
+	getTextBounds(s, 0, 0, &x1, &y1, &w, &h);
 
 	x = _sw - w - _sox;
 	y = _sh - h - _soy;
 	fillRect(min(x, _oxstat), y, _width, h, textbgcolor);
 
-	setCursor(x, y);
+	setCursor(x - x1, y - y1);
 	print(s);
 	_oxstat = x;
 }
