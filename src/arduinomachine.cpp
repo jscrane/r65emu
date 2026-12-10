@@ -91,13 +91,15 @@ bool Arduino::reset() {
 
 void Arduino::begin() {
 
-#if DEBUGGING != DEBUG_NONE
+#if DEBUGGING != DEBUG_NONE || defined(USE_HOST_KBD) || defined(USE_HOST_DISPLAY)
 	bool s = Serial;
 	while (!Serial)
 		Serial.begin(TERMINAL_SPEED);
 	if (!s)
 		delay(800);
+#endif
 
+#if DEBUGGING != DEBUG_NONE
 	register_debug_print([](const char *lvlstr, const char *msg) {
 		Serial.print(lvlstr);
 		Serial.print('\t');
