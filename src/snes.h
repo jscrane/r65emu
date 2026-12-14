@@ -25,7 +25,6 @@ public:
 
 	void begin();
 	uint16_t read();
-	bool is_pressed(Button button) { return (read() & button) != 0; }
 
 private:
 	uint8_t _data;
