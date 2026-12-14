@@ -1055,7 +1055,8 @@ void m68k::quick(uint16_t op) {
 		if (_trapped) return;
 
 		if (mode == AddrReg) {
-			a(reg, (a(reg) & 0xffff0000) | (uint16_t)v);
+			// the whole address register is used, whatever the size
+			a(reg, a(reg) + quick_data);
 			cycles(8);
 			return;
 		}
@@ -1135,7 +1136,8 @@ void m68k::quick(uint16_t op) {
 		if (_trapped) return;
 
 		if (mode == AddrReg) {
-			a(reg, (a(reg) & 0xffff0000) | (uint16_t)v);
+			// the whole address register is used, whatever the size
+			a(reg, a(reg) - quick_data);
 			cycles(8);
 			return;
 		}
