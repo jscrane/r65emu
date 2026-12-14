@@ -3,6 +3,7 @@
 #include "hardware.h"
 #include "snes.h"
 
+#if defined(USE_SNES)
 SNES::SNES(): SNES(SNES_DATA, SNES_LATCH, SNES_CLOCK) {}
 
 void SNES::begin() {
@@ -33,3 +34,4 @@ uint16_t SNES::read() {
 
 	return buttons;
 }
+#endif
