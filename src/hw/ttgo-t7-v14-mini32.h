@@ -67,7 +67,10 @@
 #endif
 
 // SNES on expansion header.
-// (Note the top silk-screen is incorrect: the rows are printed upside-down.)
+//
+// Note the top silk-screen is incorrect: the rows are printed upside-down. The correct layout is:
+// io12 io14 io13 io2
+// 3v3  gnd  io39 io34
 #if defined(USE_SNES)
 #if !defined(SNES_DATA)
 #define SNES_DATA	39
