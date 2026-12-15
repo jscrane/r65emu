@@ -5,6 +5,7 @@
 
 #if defined(USE_SNES)
 SNES::SNES(): SNES(SNES_DATA, SNES_LATCH, SNES_CLOCK) {}
+#endif
 
 void SNES::begin() {
 	pinMode(_data, INPUT_PULLUP);
@@ -34,4 +35,3 @@ uint16_t SNES::read() {
 
 	return buttons;
 }
-#endif
