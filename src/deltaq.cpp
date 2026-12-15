@@ -63,6 +63,9 @@ void DeltaQueue::update(uint32_t currentTime) {
 			insertNode(id, pool[id].period);
 		else
 			releaseNode(id);
+
+		firing = -1;
+		cancelled = false;
 	}
 	if (head != -1)
 		pool[head].delta -= elapsed;
