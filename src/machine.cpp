@@ -18,6 +18,14 @@ Machine::Machine(CPU &cpu): _cpu(cpu) {
 	_machine = this;
 }
 
+bool Machine::register_pollable(Pollable &p) {
+	if (num_pollable == MAX_POLLABLE)
+		return false;
+
+	devices[num_pollable++] = &p;
+	return true;
+}
+
 void Machine::checkpoint(Checkpoint &s) {
 
 	DBG_EMU("machine: checkpoint");
