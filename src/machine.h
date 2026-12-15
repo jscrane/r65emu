@@ -68,7 +68,7 @@ public:
 	void checkpoint(Checkpoint &);
 	void restore(Checkpoint &);
 
-	void register_pollable(Pollable &p) { devices[num_pollable++] = &p; }
+	bool register_pollable(Pollable &p);
 	void run(uint32_t clock_speed_hz = CLK_MAX);
 	uint32_t current_speed() const { return _speed; }
 
@@ -94,7 +94,7 @@ protected:
 	Pollable *devices[MAX_POLLABLE];
 	uint8_t num_pollable = 0;
 
-	uint32_t _speed;
+	uint32_t _speed = 0;
 	uint32_t _batch_size = CPU_INSTRUCTIONS;
 
 	std::function<void(const char *, const char *)> _debug_print;

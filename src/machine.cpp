@@ -18,6 +18,14 @@ Machine::Machine(CPU &cpu): _cpu(cpu) {
 	_machine = this;
 }
 
+bool Machine::register_pollable(Pollable &p) {
+	if (num_pollable == MAX_POLLABLE)
+		return false;
+
+	devices[num_pollable++] = &p;
+	return true;
+}
+
 void Machine::checkpoint(Checkpoint &s) {
 
 	DBG_EMU("machine: checkpoint");
@@ -135,15 +143,15 @@ size_t Checkpoint::read(uint64_t &val) {
 	uint32_t low, high;
 	if (!read(low) || !read(high))
 		return 0;
-	val = ((uint64_t)high << 16) | low;
-	return 4;
+	val = ((uint64_t)high << 32) | low;
+	return 8;
 }
 
 size_t Checkpoint::write(uint64_t val) {
-	uint32_t low = (uint32_t)(val & 0xffff), high = (uint32_t)(val >> 16);
+	uint32_t low = (uint32_t)(val & 0xffffffff), high = (uint32_t)(val >> 32);
 	if (!write(low) || !write(high))
 		return 0;
-	return 4;
+	return 8;
 }
 
 size_t Checkpoint::read(bool &b) {
