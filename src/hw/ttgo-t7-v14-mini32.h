@@ -65,3 +65,20 @@
 #define SD_CLK	14
 #define SD_MISO 2
 #endif
+
+// SNES on expansion header.
+//
+// Note the top silk-screen is incorrect: the rows are printed upside-down. The correct layout is:
+// io12 io14 io13 io2
+// 3v3  gnd  io39 io34
+#if defined(USE_SNES)
+#if !defined(SNES_DATA)
+#define SNES_DATA	39
+#endif
+#if !defined(SNES_LATCH)
+#define SNES_LATCH	13
+#endif
+#if !defined(SNES_CLOCK)
+#define SNES_CLOCK	14
+#endif
+#endif
