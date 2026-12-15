@@ -9,8 +9,6 @@ class DeltaQueue {
 public:
 	typedef std::function<void()> Callback;
 
-	DeltaQueue(): head(-1), freeSlots(0xFFFFFFFF), lastTime(0) {}
-
 	int8_t setTimeout(uint32_t delay, Callback cb) { return insert(delay, 0, cb); }
 
 	int8_t setInterval(uint32_t period, Callback cb) { return insert(period, period, cb); }
@@ -28,9 +26,10 @@ private:
 		int8_t next;
 	} pool[MAX_TIMERS];
 
-	int8_t head;
-	uint32_t freeSlots; // Bitmask: 1 = free, 0 = used
-	uint32_t lastTime;
+	int8_t head = -1, firing = -1;
+	bool cancelled = false;
+	uint32_t freeSlots = 0xffffffff;	// Bitmask: 1 = free, 0 = used
+	uint32_t lastTime = 0;
 
 	int8_t insert(uint32_t delay, uint32_t period, Callback cb);
 

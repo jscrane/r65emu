@@ -6,6 +6,11 @@
 void DeltaQueue::cancel(int8_t id) {
 	if (id < 0 || id >= MAX_TIMERS || (freeSlots & (1UL << id))) return;
 
+	if (id == firing) {
+		cancelled = true;
+		return;
+	}
+
 	int8_t prev = -1, curr = head;
 	while (curr != -1 && curr != id) {
 		prev = curr;
@@ -48,10 +53,13 @@ void DeltaQueue::update(uint32_t currentTime) {
 		elapsed -= pool[id].delta;
 		head = pool[id].next;
 
+		firing = id;
+		cancelled = false;
+
 		if (pool[id].callback) pool[id].callback();
 
 		// Re-insert the SAME node to keep the ID constant
-		if (pool[id].period > 0)
+		if (pool[id].period > 0 && !cancelled)
 			insertNode(id, pool[id].period);
 		else
 			releaseNode(id);
