@@ -24,6 +24,10 @@ public:
 	inline void set(Memory::address a, uint8_t b) { _mem[a] = b; }
 	inline uint8_t get(Memory::address a) { return _mem[a]; }
 
+	uint8_t *data() { return _mem; }
+	const uint8_t *fast_read_ptr() override { return _mem; }
+	uint8_t *fast_write_ptr() override { return _mem; }
+
 private:
 	uint8_t *_mem;
 };

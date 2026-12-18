@@ -48,6 +48,12 @@ public:
 		virtual void operator=(uint8_t) =0;
 		virtual operator uint8_t() =0;
 
+		// Plain memory, which reads and writes without side effects, can return a
+		// pointer to its first byte so that a CPU can access it directly instead of
+		// through operator[]. nullptr (the default) means "use operator[]".
+		virtual const uint8_t *fast_read_ptr() { return nullptr; }
+		virtual uint8_t *fast_write_ptr() { return nullptr; }
+
 	protected:
 		address _acc = 0, _base = 0;
 

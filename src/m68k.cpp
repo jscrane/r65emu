@@ -8,8 +8,37 @@
 #include "m68k.h"
 #include "debugging.h"
 
+// Direct pointers to plain memory, one per fast page: a page qualifies when a single
+// device covers all of it and offers a pointer (Memory::Device::fast_read_ptr/fast_write_ptr).
+// Built on reset(), so devices must be mapped before the CPU is reset.
+void m68k::build_fast_pages() {
+	const uint32_t page = 1u << FAST_PAGE_BITS;
+	for (unsigned p = 0; p < FAST_PAGES; p++) {
+		_rfast[p] = nullptr;
+		_wfast[p] = nullptr;
+
+		uint32_t start = p * page;
+		Memory::Device *dev = _mem.get(start);
+		if (!dev || start < dev->base() || start + page > dev->base() + dev->extent())
+			continue;
+
+		bool same = true;
+		for (uint32_t a = start; a < start + page && same; a += Memory::page_size)
+			same = (_mem.get(a) == dev);
+		if (!same)
+			continue;
+
+		uint32_t off = start - dev->base();
+		const uint8_t *r = dev->fast_read_ptr();
+		uint8_t *w = dev->fast_write_ptr();
+		_rfast[p] = r? r + off: nullptr;
+		_wfast[p] = w? w + off: nullptr;
+	}
+}
+
 void m68k::reset() {
 
+	build_fast_pages();
 	_halted = false;
 	_nmi = false;
 	_stopped = false;
@@ -3575,7 +3604,11 @@ bool m68k::check_aligned(uint32_t addr, bool is_read) {
 }
 
 uint8_t m68k::read8(uint32_t addr) {
-	return _mem[bus_addr(addr)];
+	uint32_t a = bus_addr(addr);
+	const uint8_t *p = _rfast[a >> FAST_PAGE_BITS];
+	if (p)
+		return p[a & ((1u << FAST_PAGE_BITS) - 1)];
+	return _mem[a];
 }
 
 uint16_t m68k::read16(uint32_t addr) {
@@ -3596,7 +3629,13 @@ uint32_t m68k::read32(uint32_t addr) {
 }
 
 void m68k::write8(uint32_t addr, uint8_t v) {
-	_mem[bus_addr(addr)] = v;
+	uint32_t a = bus_addr(addr);
+	uint8_t *p = _wfast[a >> FAST_PAGE_BITS];
+	if (p) {
+		p[a & ((1u << FAST_PAGE_BITS) - 1)] = v;
+		return;
+	}
+	_mem[a] = v;
 }
 
 void m68k::write16(uint32_t addr, uint16_t v) {
