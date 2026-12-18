@@ -8,8 +8,46 @@
 #include "m68k.h"
 #include "debugging.h"
 
+// M68K_IN_IRAM: on the ESP32, put the core's hot functions in IRAM so they don't
+// run from flash through the cache (about 1.6x faster on a TTGO VGA32)
+#if defined(M68K_IN_IRAM) && defined(ARDUINO_ARCH_ESP32)
+#include <esp_attr.h>
+#define M68K_HOT IRAM_ATTR
+#else
+#define M68K_HOT
+#endif
+
+// Direct pointers to plain memory, one per fast page: a page qualifies when a single
+// device covers all of it and offers a pointer (Memory::Device::fast_read_ptr/fast_write_ptr).
+// Built on reset(), so devices must be mapped before the CPU is reset.
+void m68k::build_fast_pages() {
+	const uint32_t page = 1u << FAST_PAGE_BITS;
+	for (unsigned p = 0; p < FAST_PAGES; p++) {
+		_rfast[p] = nullptr;
+		_wfast[p] = nullptr;
+
+		uint32_t start = p * page;
+		Memory::Device *dev = _mem.get(start);
+		if (!dev || start < dev->base() || start + page > dev->base() + dev->extent())
+			continue;
+
+		bool same = true;
+		for (uint32_t a = start; a < start + page && same; a += Memory::page_size)
+			same = (_mem.get(a) == dev);
+		if (!same)
+			continue;
+
+		uint32_t off = start - dev->base();
+		const uint8_t *r = dev->fast_read_ptr();
+		uint8_t *w = dev->fast_write_ptr();
+		_rfast[p] = r? r + off: nullptr;
+		_wfast[p] = w? w + off: nullptr;
+	}
+}
+
 void m68k::reset() {
 
+	build_fast_pages();
 	_halted = false;
 	_nmi = false;
 	_stopped = false;
@@ -19,7 +57,7 @@ void m68k::reset() {
 	sr(0x2700);
 }
 
-void m68k::begin_instruction() {
+M68K_HOT void m68k::begin_instruction() {
 
 	_trapped = false;
 	_fault_pc_words = _fault_data = _fault_idle = 0;
@@ -28,7 +66,7 @@ void m68k::begin_instruction() {
 	_src_needed_ea_computation = false;	// "no EA-computing source seen yet" -- the right default for ADDQ, ADD Dn,<ea>, etc.
 }
 
-void m68k::run(unsigned instructions) {
+M68K_HOT void m68k::run(unsigned instructions) {
 
 	while (!halted() && instructions--) {
 
@@ -56,22 +94,22 @@ void m68k::run(unsigned instructions) {
 	}
 }
 
-void m68k::illegal(uint16_t op) {
+M68K_HOT void m68k::illegal(uint16_t op) {
 	PC -= 2;
 	raise_exception(ILLEGAL_INSTRUCTION);
 	cycles(34);
 }
 
-inline bool is_x_shape(uint16_t op) {
+M68K_HOT inline bool is_x_shape(uint16_t op) {
 	return ((op >> 6) & 7) >= 0b100 && ((op >> 6) & 7) <= 0b110 && (op & 0x30) == 0;
 }
 
-inline bool is_exg(uint16_t op) {
+M68K_HOT inline bool is_exg(uint16_t op) {
         uint16_t fields = op & 0x01F8;
         return (fields == 0x0140) || (fields == 0x0148) || (fields == 0x0188);
 }
 
-void m68k::decode_execute(uint16_t op) {
+M68K_HOT void m68k::decode_execute(uint16_t op) {
 	switch((op >> 12) & 0x0f) {
 	case 0b0000:		// immediate
 		immediate(op);
@@ -181,7 +219,7 @@ static constexpr uint8_t SizeWord = 0b01;
 static constexpr uint8_t SizeLong = 0b10;
 static constexpr uint8_t SizeIllegal = 0b11;
 
-static int fault_pc_words_for_mode(int mode, int reg, int size, bool is_destination, bool is_move_destination) {
+M68K_HOT static int fault_pc_words_for_mode(int mode, int reg, int size, bool is_destination, bool is_move_destination) {
 	switch (mode) {
 	case DataReg: case AddrReg: case Indirect: return 0;
 	case PostInc: return 0;							// (An)+ -- true count, both src and dst
@@ -201,7 +239,7 @@ static int fault_pc_words_for_mode(int mode, int reg, int size, bool is_destinat
 // These are just bus cycles (4 each) plus idle, e.g. (d8,An,Xn).w = ext-word fetch 4
 // + index idle 2 + operand read 4 = 10.  Verified against 47,423 ADD/SUB/AND/OR/CMP
 // <ea>,Dn vectors (.b/.w/.l); EA cost is instruction-independent.
-static uint8_t ea_cycles(int mode, int reg, int size) {
+M68K_HOT static uint8_t ea_cycles(int mode, int reg, int size) {
 	static const uint8_t w[]  = { 0, 0, 4, 4, 6, 8, 10 };		// modes 0-6, byte/word
 	static const uint8_t l[]  = { 0, 0, 8, 8, 10, 12, 14 };		// modes 0-6, long
 	static const uint8_t w7[] = { 8, 12, 8, 10, 4 };		// (xxx).w (xxx).l (d16,PC) (d8,PC,Xn) #imm
@@ -217,7 +255,7 @@ static const uint8_t pea_c[] = { 12, 16, 20, 16, 20, 16, 20 };
 static const uint8_t jmp_c[] = {  8, 10, 14, 10, 12, 10, 14 };
 static const uint8_t jsr_c[] = { 16, 18, 22, 18, 20, 18, 22 };
 
-static int ctl_index(int mode, int reg) {
+M68K_HOT static int ctl_index(int mode, int reg) {
 	switch (mode) {
 	case 2: return 0;
 	case 5: return 1;
@@ -226,7 +264,7 @@ static int ctl_index(int mode, int reg) {
 	}
 }
 
-static uint8_t move_dst_cycles(int mode, int reg, int size) {
+M68K_HOT static uint8_t move_dst_cycles(int mode, int reg, int size) {
 	static const uint8_t w[] = { 4, 4,  8,  8,  8, 12, 14 };	// Dn An (An) (An)+ -(An) (d16,An) (d8,An,Xn)
 	static const uint8_t l[] = { 4, 4, 12, 12, 12, 16, 18 };
 	if (mode == Absolute)
@@ -234,7 +272,7 @@ static uint8_t move_dst_cycles(int mode, int reg, int size) {
 	return (size == 4? l: w)[mode];
 }
 
-static uint8_t movem_base(bool to_regs, int mode, int reg) {
+M68K_HOT static uint8_t movem_base(bool to_regs, int mode, int reg) {
 	//                              Dn An (An) (An)+ -(An) (d16,An) (d8,An,Xn)
 	static const uint8_t rm[]  = {  0, 0,  8,   0,    8,    12,      14 };
 	static const uint8_t mr[]  = {  0, 0, 12,  12,    0,    16,      18 };
@@ -245,11 +283,11 @@ static uint8_t movem_base(bool to_regs, int mode, int reg) {
 	return (to_regs? mr: rm)[mode];
 }
 
-static inline uint8_t ea_idle(int mode, int reg, bool move_dst) {
+M68K_HOT static inline uint8_t ea_idle(int mode, int reg, bool move_dst) {
 	return ((mode == PreDec && !move_dst) || mode == Index8 || (mode == Absolute && reg == PCIndex8))? 2: 0;
 }
 
-m68k::EA m68k::decode_ea_inner(int mode, int reg, int size, bool is_destination, bool is_move_destination) {
+M68K_HOT m68k::EA m68k::decode_ea_inner(int mode, int reg, int size, bool is_destination, bool is_move_destination) {
 
 	if (!is_destination) {
 		// Dn, An, #imm need no address-computation unit at all
@@ -340,18 +378,18 @@ m68k::EA m68k::decode_ea_inner(int mode, int reg, int size, bool is_destination,
 	return EA{};
 }
 
-m68k::EA m68k::decode_ea(int mode, int reg, int size, bool is_destination, bool is_move_destination) {
+M68K_HOT m68k::EA m68k::decode_ea(int mode, int reg, int size, bool is_destination, bool is_move_destination) {
 	EA e = decode_ea_inner(mode, reg, size, is_destination, is_move_destination);
 	e.cycles = ea_cycles(mode, reg, size);
 	return e;
 }
 
-void m68k::commit_postinc(const EA &e) {
+M68K_HOT void m68k::commit_postinc(const EA &e) {
 	if (e.has_postinc)
 		a(e.postinc_reg, a(e.postinc_reg) + e.postinc_step);
 }
 
-uint8_t m68k::read_byte(const EA &e) {
+M68K_HOT uint8_t m68k::read_byte(const EA &e) {
 	switch (e.kind) {
 	case EA::RegD: return (uint8_t)d(e.reg);
 	case EA::RegA: return (uint8_t)a(e.reg);   // shouldn't occur for .b
@@ -361,7 +399,7 @@ uint8_t m68k::read_byte(const EA &e) {
 	return 0;
 }
 
-uint16_t m68k::read_word(const EA &e) {
+M68K_HOT uint16_t m68k::read_word(const EA &e) {
 	switch (e.kind) {
 	case EA::RegD: return (uint16_t)d(e.reg);
 	case EA::RegA: return (uint16_t)a(e.reg);   // shouldn't occur for .w
@@ -371,7 +409,7 @@ uint16_t m68k::read_word(const EA &e) {
 	return 0;
 }
 
-uint32_t m68k::read_long(const EA &e) {
+M68K_HOT uint32_t m68k::read_long(const EA &e) {
 	switch (e.kind) {
 	case EA::RegD: return (uint32_t)d(e.reg);
 	case EA::RegA: return (uint32_t)a(e.reg);   // shouldn't occur for .l
@@ -381,7 +419,7 @@ uint32_t m68k::read_long(const EA &e) {
 	return 0;
 }
 
-void m68k::write_byte(const EA &e, uint8_t v) {
+M68K_HOT void m68k::write_byte(const EA &e, uint8_t v) {
 	switch (e.kind) {
 	case EA::RegD: d(e.reg, (d(e.reg) & 0xffffff00) | v); break;	// upper 24 bits untouched
 	case EA::RegA: break;   // illegal target for .b, never called
@@ -390,7 +428,7 @@ void m68k::write_byte(const EA &e, uint8_t v) {
 	}
 }
 
-void m68k::write_word(const EA &e, uint16_t v) {
+M68K_HOT void m68k::write_word(const EA &e, uint16_t v) {
 	switch (e.kind) {
 	case EA::RegD: d(e.reg, (d(e.reg) & 0xffff0000) | v); break;	// upper 16 bits untouched
 	case EA::RegA: break;	// never called (movea)
@@ -399,7 +437,7 @@ void m68k::write_word(const EA &e, uint16_t v) {
 	}
 }
 
-void m68k::write_long(const EA &e, uint32_t v) {
+M68K_HOT void m68k::write_long(const EA &e, uint32_t v) {
 	switch (e.kind) {
 	case EA::RegD: d(e.reg, v); break;   // full 32 bits -- no masking, unlike byte/word
 	case EA::RegA: break;	// never called (movea)
@@ -419,7 +457,7 @@ void m68k::write_long(const EA &e, uint32_t v) {
 // Since addr and addr+/-2 always share the same parity, a LONG auto-inc/dec
 // access either succeeds completely or faults entirely on the FIRST
 // sub-transaction -- there's no partial-success case.
-uint32_t m68k::read_long_predec(int reg) {
+M68K_HOT uint32_t m68k::read_long_predec(int reg) {
 	// no _fault_pc_words contribution -- source reads are their true count (0), verified
 	_src_needed_ea_computation = true;
 	_fault_idle += 2;
@@ -432,7 +470,7 @@ uint32_t m68k::read_long_predec(int reg) {
 	return (hi << 16) | lo;
 }
 
-uint32_t m68k::read_long_predec_x(int reg) {
+M68K_HOT uint32_t m68k::read_long_predec_x(int reg) {
 	// no _fault_pc_words contribution -- source reads are their true count (0), verified
 	_src_needed_ea_computation = true;
 	uint32_t addr = a(reg) - 2;
@@ -446,7 +484,7 @@ uint32_t m68k::read_long_predec_x(int reg) {
 	return (hi << 16) | lo;
 }
 
-uint32_t m68k::read_long_postinc(int reg) {
+M68K_HOT uint32_t m68k::read_long_postinc(int reg) {
 	// no _fault_pc_words contribution -- source reads are their true count (0), verified
 	_src_needed_ea_computation = true;
 	uint32_t addr = a(reg);
@@ -458,7 +496,7 @@ uint32_t m68k::read_long_postinc(int reg) {
 	return (hi << 16) | lo;
 }
 
-void m68k::write_long_predec(int reg, uint32_t v) {
+M68K_HOT void m68k::write_long_predec(int reg, uint32_t v) {
 	uint32_t addr = a(reg) - 2;
 	a(reg, addr);                              // predec always commits, even on fault
 	write16(addr, (uint16_t)(v & 0xffff));     // low word first
@@ -469,7 +507,7 @@ void m68k::write_long_predec(int reg, uint32_t v) {
 	if (_trapped) return;
 }
 
-void m68k::write_long_postinc(int reg, uint32_t v) {
+M68K_HOT void m68k::write_long_postinc(int reg, uint32_t v) {
 	uint32_t addr = a(reg);
 	write16(addr, (uint16_t)(v >> 16));        // high word first, at original address
 	if (_trapped) return;                      // write-postinc: only commit on success
@@ -481,11 +519,11 @@ void m68k::write_long_postinc(int reg, uint32_t v) {
 }
 
 // write-back to memory cycles
-static inline int wb(int mode) { return mode == DataReg? 0: 4; }
+M68K_HOT static inline int wb(int mode) { return mode == DataReg? 0: 4; }
 
-static inline bool ea_is_reg_or_imm(int mode, int reg) { return mode == DataReg || mode == AddrReg || (mode == Absolute && reg == Immediate); }
+M68K_HOT static inline bool ea_is_reg_or_imm(int mode, int reg) { return mode == DataReg || mode == AddrReg || (mode == Absolute && reg == Immediate); }
 
-void m68k::immediate(uint16_t op) {
+M68K_HOT void m68k::immediate(uint16_t op) {
 
 	switch (op) {
 	case 0x003c: {	// ORItoCCR
@@ -883,7 +921,7 @@ void m68k::immediate(uint16_t op) {
 	}
 }
 
-void m68k::bit_operation(bool is_dynamic, uint8_t mode, uint8_t reg, uint32_t bit_num, uint8_t type) {
+M68K_HOT void m68k::bit_operation(bool is_dynamic, uint8_t mode, uint8_t reg, uint32_t bit_num, uint8_t type) {
 
 	if (mode == DataReg) {	// destination is Dn (long)
 		uint32_t val = d(reg);
@@ -934,7 +972,7 @@ void m68k::bit_operation(bool is_dynamic, uint8_t mode, uint8_t reg, uint32_t bi
 	}
 }
 
-void m68k::moveb(uint16_t op) {
+M68K_HOT void m68k::moveb(uint16_t op) {
 	int dreg  = (op >> 9) & 7, dmode = (op >> 6) & 7;
 	int smode = (op >> 3) & 7, sreg  =  op	   & 7;
 
@@ -951,7 +989,7 @@ void m68k::moveb(uint16_t op) {
 	commit_postinc(dst);
 }
 
-void m68k::movew(uint16_t op) {
+M68K_HOT void m68k::movew(uint16_t op) {
 	int dreg  = (op >> 9) & 7, dmode = (op >> 6) & 7;
 	int smode = (op >> 3) & 7, sreg  =  op       & 7;
 
@@ -976,7 +1014,7 @@ void m68k::movew(uint16_t op) {
 	commit_postinc(dst);			// conditional -- a write's postinc only commits on success
 }
 
-void m68k::movel(uint16_t op) {
+M68K_HOT void m68k::movel(uint16_t op) {
 	int dreg  = (op >> 9) & 7, dmode = (op >> 6) & 7;
 	int smode = (op >> 3) & 7, sreg  =  op       & 7;
 
@@ -1015,7 +1053,7 @@ void m68k::movel(uint16_t op) {
 	}
 }
 
-void m68k::moveq(uint16_t op) {
+M68K_HOT void m68k::moveq(uint16_t op) {
 	// MOVE.q
 	int dreg = (op >> 9) & 7;
 	uint8_t v = (op & 0xff);
@@ -1025,7 +1063,7 @@ void m68k::moveq(uint16_t op) {
 	cycles(4);
 }
 
-void m68k::quick(uint16_t op) {
+M68K_HOT void m68k::quick(uint16_t op) {
 
 	// ADDQ / SUBQ
 	int quick_data = (op >> 9) & 7;
@@ -1174,7 +1212,7 @@ void m68k::quick(uint16_t op) {
 	illegal(op);
 }
 
-void m68k::misc(uint16_t op) {
+M68K_HOT void m68k::misc(uint16_t op) {
 	switch (op) {
 	case 0x4e70:	// RESET
 		if (!(_sr & S_FLAG)) {
@@ -1736,7 +1774,7 @@ void m68k::misc(uint16_t op) {
 	illegal(op);
 }
 
-bool m68k::eval_cc(uint8_t cond) {
+M68K_HOT bool m68k::eval_cc(uint8_t cond) {
 
 	switch (cond) {
 	case 0b0000:	// BRA
@@ -1775,7 +1813,7 @@ bool m68k::eval_cc(uint8_t cond) {
 	return false;
 }
 
-void m68k::bcc(uint16_t op) {
+M68K_HOT void m68k::bcc(uint16_t op) {
 
 	// must capture BEFORE fetch16() -- this is the extension word's own address,
 	//  same PC-relative base convention as (d16,PC) addressing elsewhere in decode_ea
@@ -1799,7 +1837,7 @@ void m68k::bcc(uint16_t op) {
 		cycles(disp8? 8: 12);
 }
 
-void m68k::cmp(uint16_t op) {
+M68K_HOT void m68k::cmp(uint16_t op) {
 
 	int dreg = (op >> 9) & 7;
 	int opmode = (op >> 6) & 7;
@@ -1940,7 +1978,7 @@ void m68k::cmp(uint16_t op) {
 	}
 }
 
-void m68k::sub(uint16_t op) {
+M68K_HOT void m68k::sub(uint16_t op) {
 
 	int dreg = (op >> 9) & 7;
 	int opmode = (op >> 6) & 7;
@@ -2069,7 +2107,7 @@ void m68k::sub(uint16_t op) {
 	}
 }
 
-void m68k::add(uint16_t op) {
+M68K_HOT void m68k::add(uint16_t op) {
 
 	int dreg = (op >> 9) & 7;
 	int opmode = (op >> 6) & 7;
@@ -2198,7 +2236,7 @@ void m68k::add(uint16_t op) {
 	}
 }
 
-void m68k::subx(uint16_t op) {
+M68K_HOT void m68k::subx(uint16_t op) {
 
 	int rx_reg = (op >> 9) & 7, ry_reg = op & 7;
 	int size = (op >> 6) & 3;
@@ -2297,7 +2335,7 @@ void m68k::subx(uint16_t op) {
 	}
 }
 
-void m68k::addx(uint16_t op) {
+M68K_HOT void m68k::addx(uint16_t op) {
 
 	int rx_reg = (op >> 9) & 7, ry_reg = op & 7;
 	int size = (op >> 6) & 3;
@@ -2396,7 +2434,7 @@ void m68k::addx(uint16_t op) {
 	}
 }
 
-void m68k::bit_eor(uint16_t op) {
+M68K_HOT void m68k::bit_eor(uint16_t op) {
 
 	int dreg = (op >> 9) & 7;
 	int opmode = (op >> 6) & 7;
@@ -2444,7 +2482,7 @@ void m68k::bit_eor(uint16_t op) {
 	}
 }
 
-void m68k::bit_or(uint16_t op) {
+M68K_HOT void m68k::bit_or(uint16_t op) {
 
 	int dreg = (op >> 9) & 7;
 	int opmode = (op >> 6) & 7;
@@ -2529,7 +2567,7 @@ void m68k::bit_or(uint16_t op) {
 	}
 }
 
-void m68k::exg(uint16_t op) {
+M68K_HOT void m68k::exg(uint16_t op) {
 
 	int dreg = (op >> 9) & 7;
 	int opmode = (op >> 6) & 7;
@@ -2562,7 +2600,7 @@ void m68k::exg(uint16_t op) {
 	}
 }
 
-void m68k::divu(uint16_t op) {
+M68K_HOT void m68k::divu(uint16_t op) {
 	uint8_t dreg = (op >> 9) & 7;
 	uint8_t mode = (op >> 3) & 7;
 	uint8_t reg = op & 7;
@@ -2604,7 +2642,7 @@ void m68k::divu(uint16_t op) {
 				136 - 2*__builtin_popcount(quotient >> 1)));
 }
 
-void m68k::divs(uint16_t op) {
+M68K_HOT void m68k::divs(uint16_t op) {
 	uint8_t dreg = (op >> 9) & 7;
 	uint8_t mode = (op >> 3) & 7;
 	uint8_t reg = op & 7;
@@ -2643,7 +2681,7 @@ void m68k::divs(uint16_t op) {
 	cycles(ea.cycles + 2*(76 + neg + adj - __builtin_popcount(aq >> 1)));
 }
 
-void m68k::mulu(uint16_t op) {
+M68K_HOT void m68k::mulu(uint16_t op) {
 	uint8_t dreg = (op >> 9) & 7;
 	uint8_t mode = (op >> 3) & 7;
 	uint8_t reg = op & 7;
@@ -2661,7 +2699,7 @@ void m68k::mulu(uint16_t op) {
 	}
 }
 
-void m68k::muls(uint16_t op) {
+M68K_HOT void m68k::muls(uint16_t op) {
 	uint8_t dreg = (op >> 9) & 7;
 	uint8_t mode = (op >> 3) & 7;
 	uint8_t reg = op & 7;
@@ -2683,7 +2721,7 @@ void m68k::muls(uint16_t op) {
 	}
 }
 
-void m68k::sbcd(uint16_t op) {
+M68K_HOT void m68k::sbcd(uint16_t op) {
 	uint8_t dreg = (op >> 9) & 7;
 	uint8_t reg = op & 7;
 	bool is_mem = (op >> 3) & 1;
@@ -2729,7 +2767,7 @@ void m68k::sbcd(uint16_t op) {
 	set_flag(C_FLAG | X_FLAG, xc_bits);
 }
 
-void m68k::abcd(uint16_t op) {
+M68K_HOT void m68k::abcd(uint16_t op) {
 	uint8_t dreg = (op >> 9) & 7;
 	uint8_t reg = op & 7;
 	bool is_mem = (op >> 3) & 1;
@@ -2767,7 +2805,7 @@ void m68k::abcd(uint16_t op) {
 	set_flag(C_FLAG | X_FLAG, unadjusted > 0x99);
 }
 
-void m68k::bit_and(uint16_t op) {
+M68K_HOT void m68k::bit_and(uint16_t op) {
 
 	int dreg = (op >> 9) & 7;
 	int opmode = (op >> 6) & 7;
@@ -2852,7 +2890,7 @@ void m68k::bit_and(uint16_t op) {
 	}
 }
 
-void m68k::shift_rotate_memory(uint16_t op) {
+M68K_HOT void m68k::shift_rotate_memory(uint16_t op) {
 
 	uint8_t mode = (op >> 3) & 7, reg = op & 7;
 
@@ -2948,7 +2986,7 @@ void m68k::shift_rotate_memory(uint16_t op) {
 	illegal(op);
 }
 
-void m68k::shift_rotate_register(uint16_t op) {
+M68K_HOT void m68k::shift_rotate_register(uint16_t op) {
 
 	int size = (op >> 6) & 3;
 
@@ -2997,7 +3035,7 @@ void m68k::shift_rotate_register(uint16_t op) {
 	illegal(op);
 }
 
-void m68k::roxr_reg(int dreg, uint8_t size, uint8_t shift_count) {
+M68K_HOT void m68k::roxr_reg(int dreg, uint8_t size, uint8_t shift_count) {
 
 	uint32_t v = d(dreg);
 	bool x = is_set(X_FLAG);
@@ -3053,7 +3091,7 @@ void m68k::roxr_reg(int dreg, uint8_t size, uint8_t shift_count) {
 	set_flag(C_FLAG | X_FLAG, x);
 }
 
-void m68k::roxl_reg(int dreg, uint8_t size, uint8_t shift_count) {
+M68K_HOT void m68k::roxl_reg(int dreg, uint8_t size, uint8_t shift_count) {
 
 	uint32_t v = d(dreg);
 	bool x = is_set(X_FLAG);
@@ -3114,7 +3152,7 @@ void m68k::roxl_reg(int dreg, uint8_t size, uint8_t shift_count) {
 	set_flag(C_FLAG | X_FLAG, x);
 }
 
-void m68k::ror_reg(int dreg, uint8_t size, uint8_t shift_count) {
+M68K_HOT void m68k::ror_reg(int dreg, uint8_t size, uint8_t shift_count) {
 
 	uint32_t v = d(dreg);
 	bool cflag = false;
@@ -3178,7 +3216,7 @@ void m68k::ror_reg(int dreg, uint8_t size, uint8_t shift_count) {
 	set_flag(C_FLAG, cflag);
 }
 
-void m68k::rol_reg(int dreg, uint8_t size, uint8_t shift_count) {
+M68K_HOT void m68k::rol_reg(int dreg, uint8_t size, uint8_t shift_count) {
 
 	uint32_t v = d(dreg);
 	bool cflag = false;
@@ -3242,7 +3280,7 @@ void m68k::rol_reg(int dreg, uint8_t size, uint8_t shift_count) {
 	set_flag(C_FLAG, cflag);
 }
 
-void m68k::lsl_reg(int dreg, uint8_t size, uint8_t shift_count) {
+M68K_HOT void m68k::lsl_reg(int dreg, uint8_t size, uint8_t shift_count) {
 
 	uint32_t v = d(dreg);
 	bool cxflag = false;
@@ -3303,7 +3341,7 @@ void m68k::lsl_reg(int dreg, uint8_t size, uint8_t shift_count) {
 	set_flag(C_FLAG | X_FLAG, cxflag);
 }
 
-void m68k::lsr_reg(int dreg, uint8_t size, uint8_t shift_count) {
+M68K_HOT void m68k::lsr_reg(int dreg, uint8_t size, uint8_t shift_count) {
 
 	uint32_t v = d(dreg);
 	bool cxflag = false;
@@ -3364,7 +3402,7 @@ void m68k::lsr_reg(int dreg, uint8_t size, uint8_t shift_count) {
 	set_flag(C_FLAG | X_FLAG, cxflag);
 }
 
-void m68k::asl_reg(int dreg, uint8_t size, uint8_t shift_count) {
+M68K_HOT void m68k::asl_reg(int dreg, uint8_t size, uint8_t shift_count) {
 
 	uint32_t v = d(dreg);
 	bool overflow = false, cxflag = false;
@@ -3455,7 +3493,7 @@ void m68k::asl_reg(int dreg, uint8_t size, uint8_t shift_count) {
 	set_flag(C_FLAG | X_FLAG, cxflag);
 }
 
-void m68k::asr_reg(int dreg, uint8_t size, uint8_t shift_count) {
+M68K_HOT void m68k::asr_reg(int dreg, uint8_t size, uint8_t shift_count) {
 
 	uint32_t v = d(dreg);
 	bool cxflag = false;
@@ -3504,7 +3542,7 @@ void m68k::asr_reg(int dreg, uint8_t size, uint8_t shift_count) {
 	set_flag(C_FLAG | X_FLAG, cxflag);
 }
 
-void m68k::trap_address_error(uint32_t fault_addr, bool is_read, bool is_instr_fetch) {
+M68K_HOT void m68k::trap_address_error(uint32_t fault_addr, bool is_read, bool is_instr_fetch) {
 	uint16_t old_sr = _sr;
 	bool was_supervisor = is_set(S_FLAG);
 
@@ -3566,7 +3604,7 @@ void m68k::trap_address_error(uint32_t fault_addr, bool is_read, bool is_instr_f
 	_trapped = true;
 }
 
-bool m68k::check_aligned(uint32_t addr, bool is_read) {
+M68K_HOT bool m68k::check_aligned(uint32_t addr, bool is_read) {
 	if (addr & 1) {
 		trap_address_error(addr, is_read);
 		return false;
@@ -3574,11 +3612,15 @@ bool m68k::check_aligned(uint32_t addr, bool is_read) {
 	return true;
 }
 
-uint8_t m68k::read8(uint32_t addr) {
-	return _mem[bus_addr(addr)];
+M68K_HOT uint8_t m68k::read8(uint32_t addr) {
+	uint32_t a = bus_addr(addr);
+	const uint8_t *p = _rfast[a >> FAST_PAGE_BITS];
+	if (p)
+		return p[a & ((1u << FAST_PAGE_BITS) - 1)];
+	return _mem[a];
 }
 
-uint16_t m68k::read16(uint32_t addr) {
+M68K_HOT uint16_t m68k::read16(uint32_t addr) {
 	if (!check_aligned(addr, true))
 		return 0;
 	_fault_data += 4;
@@ -3587,7 +3629,7 @@ uint16_t m68k::read16(uint32_t addr) {
 	return (hi << 8) | lo;
 }
 
-uint32_t m68k::read32(uint32_t addr) {
+M68K_HOT uint32_t m68k::read32(uint32_t addr) {
 	if (!check_aligned(addr, true))
 		return 0;
 	uint32_t hi = read16(addr);
@@ -3595,11 +3637,17 @@ uint32_t m68k::read32(uint32_t addr) {
 	return (hi << 16) | lo;
 }
 
-void m68k::write8(uint32_t addr, uint8_t v) {
-	_mem[bus_addr(addr)] = v;
+M68K_HOT void m68k::write8(uint32_t addr, uint8_t v) {
+	uint32_t a = bus_addr(addr);
+	uint8_t *p = _wfast[a >> FAST_PAGE_BITS];
+	if (p) {
+		p[a & ((1u << FAST_PAGE_BITS) - 1)] = v;
+		return;
+	}
+	_mem[a] = v;
 }
 
-void m68k::write16(uint32_t addr, uint16_t v) {
+M68K_HOT void m68k::write16(uint32_t addr, uint16_t v) {
 	if (!check_aligned(addr, false))
 		return;
 	_fault_data += 4;
@@ -3607,7 +3655,7 @@ void m68k::write16(uint32_t addr, uint16_t v) {
 	write8(addr+1, v & 0xff);
 }
 
-void m68k::write32(uint32_t addr, uint32_t v) {
+M68K_HOT void m68k::write32(uint32_t addr, uint32_t v) {
 	if (!check_aligned(addr, false))
 		return;
 	write16(addr, (uint16_t)(v >> 16));

@@ -102,6 +102,14 @@ private:
 		return (hi << 16) | lo;
 	}
 
+	// direct pointers to plain memory, one per 4kB page, built on reset();
+	// pages without one go through Memory::operator[]
+	static const unsigned FAST_PAGE_BITS = 12;
+	static const unsigned FAST_PAGES = 1u << (MEMORY_ADDRESS_WIDTH > FAST_PAGE_BITS? MEMORY_ADDRESS_WIDTH - FAST_PAGE_BITS: 0);
+	const uint8_t *_rfast[FAST_PAGES];
+	uint8_t *_wfast[FAST_PAGES];
+	void build_fast_pages();
+
 	uint8_t read8(uint32_t);
 	uint16_t read16(uint32_t);
 	uint32_t read32(uint32_t);
