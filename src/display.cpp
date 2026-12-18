@@ -26,6 +26,10 @@ Display::Display(): Adafruit_GFX(tft.width(), tft.height()) {
 
 #if VGA_BIT_DEPTH == 6
 static VGA6Bit vga;
+#elif VGA_BIT_DEPTH == 3 && defined(VGA_3BIT_PACKED)
+// two pixels per byte, unpacked by the line interrupt: half the frame buffer
+// of VGA3Bit, for boards without PSRAM
+static VGA3BitI vga;
 #elif VGA_BIT_DEPTH == 3
 static VGA3Bit vga;
 #elif VGA_BIT_DEPTH == 1

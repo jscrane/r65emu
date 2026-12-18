@@ -48,9 +48,14 @@ static bool init_storage() {
 
 #if defined(USE_SD)
 #if defined(SD_SPI)
+	// SD.begin() allocates a FAT file object (about 4.5kB) for each file that can be
+	// open at once, so boards without PSRAM may want fewer than the default 5
+#if !defined(SD_MAX_FILES)
+#define SD_MAX_FILES	5
+#endif
 	static SPIClass sdspi(SD_SPI);
 	if (sdspi.begin(SD_CLK, SD_MISO, SD_MOSI, SD_CS)) {
-		ok = SD.begin(SD_CS, sdspi);
+		ok = SD.begin(SD_CS, sdspi, 4000000, "/sd", SD_MAX_FILES);
 		DBG_INI("SD: %d %d %d %d: %s", SD_CLK, SD_MISO, SD_MOSI, SD_CS, success(ok));
 	} else
 		DBG_INI("SD_SPI: %d: begin failed", SD_SPI);
