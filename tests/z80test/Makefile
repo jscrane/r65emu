@@ -1,7 +1,7 @@
 SRCDIR := ../../src
 CPPFLAGS:= -I$(SRCDIR) -DUNDOCUMENTED_OPS -DDEBUGGING=0x400
 CXXFLAGS:= -g -fno-operator-names -Wall
-OBJECTS := z80test.o z80.o memory.o machine.o deltaq.o linuxmachine.o
+OBJECTS := z80test.o z80.o memory.o machine.o deltaq.o linuxmachine.o ansi_kbd.o
 
 all: z80test tests.me sum
 
