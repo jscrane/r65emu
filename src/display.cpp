@@ -35,7 +35,7 @@ static VGA3Bit vga;
 #elif VGA_BIT_DEPTH == 1
 static VGA1BitI vga;
 #else
-#pragma error "VGA_BIT_DEPTH not defined!"
+#error "VGA_BIT_DEPTH not defined!"
 #endif
 Display::Display(): Adafruit_GFX(VGA_RESOLUTION.hRes, VGA_RESOLUTION.vRes / VGA_RESOLUTION.vDiv) {}
 
@@ -94,12 +94,12 @@ inline int toColourIndex(uint16_t c) {
 #elif DVI_BIT_DEPTH == 16
 	return c;
 #else
-#pragma error "Display not configured!"
+#error "Display not configured!"
 #endif
 }
 
 #else
-#pragma error "Display not configured!"
+#error "Display not configured!"
 #endif
 
 inline void Display::rotate(int16_t &x, int16_t &y) {
@@ -288,7 +288,7 @@ bool Display::begin(uint16_t bg, uint16_t fg, orientation_t orient) {
 		#elif VGA_BIT_DEPTH == 3 || VGA_BIT_DEPTH == 1
 		ok = vga.init(VGA_RESOLUTION, R0_PIN, G0_PIN, B0_PIN, HSYNC_PIN, VSYNC_PIN);
 		#else
-		#pragma error "Unsupported bit-depth!"
+		#error "Unsupported bit-depth!"
 		#endif
 		init = true;
 		DBG_DSP("VGA: mode: %s bit-depth: %d: %s", STR(VGA_RESOLUTION), VGA_BIT_DEPTH, success(ok));
