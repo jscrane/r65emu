@@ -109,7 +109,7 @@ void z80::restore(Checkpoint &s) {
 	s.read(MPH);
 }
 
-uint8_t z80::_fetch_op() {
+CPU_HOT uint8_t z80::_fetch_op() {
 	_mc(PC, 4);
 	uint8_t op = _mem[PC];
 	DBG_TEST("%5d MR %04x %02x", cycles(), PC, op);
@@ -118,7 +118,7 @@ uint8_t z80::_fetch_op() {
 	return op;
 }
 
-void z80::run(unsigned instructions) {
+CPU_HOT void z80::run(unsigned instructions) {
 	while (instructions--) {
 		if (_int_nmi) {
 			_handle_nmi();
@@ -184,7 +184,7 @@ void z80::_handle_interrupt() {
 	DBG_CPU("IM: %d PC: %04x", _im, PC);
 }
 
-void z80::daa() {
+CPU_HOT void z80::daa() {
 	uint8_t c = flags.C, a = 0, lo = A & 0x0f;
 	if (flags.H || lo > 9)
 		a = 0x06;
@@ -200,7 +200,7 @@ void z80::daa() {
 	flags.P = parity(A);
 }
 
-void z80::_step_idx(EXT_OP f) {
+CPU_HOT void z80::_step_idx(EXT_OP f) {
 
 	_mc(PC, 3);
 	uint8_t off = _mem[PC];
@@ -216,7 +216,7 @@ void z80::_step_idx(EXT_OP f) {
 	(this->*f)(op, off);
 }
 
-void z80::_ddfd(uint16_t &ix, uint8_t &ixL, uint8_t &ixH, EXT_OP op) {
+CPU_HOT void z80::_ddfd(uint16_t &ix, uint8_t &ixL, uint8_t &ixH, EXT_OP op) {
 
 	uint8_t o = _fetch_op();
 	switch (o) {
@@ -439,13 +439,8 @@ void z80::ed() {
 }
 
 // kernighan's algorithm
-uint8_t z80::parity(uint8_t r) {
-	uint8_t c = 0;
-	while (r) {
-		r &= (r-1);
-		c++;
-	}
-	return !(c & 1);
+CPU_HOT uint8_t z80::parity(uint8_t r) {
+	return !__builtin_parity(r);
 }
 
 void z80::cb() {
@@ -597,7 +592,7 @@ void z80::cb() {
 	}
 }
 
-void z80::op(uint8_t op) {
+CPU_HOT void z80::op(uint8_t op) {
 	switch (op) {
 	O(0x00, nop);		O(0x01, ldbcpc);
 	O(0x02, ldBCa);		O(0x03, incbc);
