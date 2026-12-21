@@ -12,4 +12,7 @@ protected:
 	bool _seek(long pos) override;
 	int _read(uint8_t *buf, size_t len) override;
 	int _write(const uint8_t *buf, size_t len) override;
+
+private:
+	void reset() override {}
 };
