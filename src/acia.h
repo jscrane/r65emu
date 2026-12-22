@@ -8,14 +8,11 @@ class ACIA: public Pollable, public Memory::Device {
 public:
 	ACIA(): Memory::Device(2) {}
 
-	void operator=(uint8_t b) override { write(_acc, b); }
-	operator uint8_t() override { return read(_acc); }
-
 	void checkpoint(Checkpoint &) override;
 	void restore(Checkpoint &) override;
 
-	void write(Memory::address, uint8_t);
-	uint8_t read(Memory::address);
+	void write(Memory::address, uint8_t) override;
+	uint8_t read(Memory::address) override;
 
 	void register_write_data_handler(std::function<void(uint8_t)> fn) {
 		write_data_handler = fn;

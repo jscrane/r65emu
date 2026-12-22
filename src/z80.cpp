@@ -17,11 +17,11 @@ void z80::status(bool hdr) {
 		first = false;
 	}
 
-	uint8_t op = _mem[PC], op1 = _mem[PC+1];
+	uint8_t op = _mem.read(PC), op1 = _mem.read(PC+1);
 	char obuf[16];
 	if (op == 0xdd || op == 0xfd) {
 		if (op1 == 0xcb)
-			snprintf(obuf, sizeof(obuf), "%02x cb %02x %02x", op, (uint8_t)_mem[PC+2], (uint8_t)_mem[PC+3]);
+			snprintf(obuf, sizeof(obuf), "%02x cb %02x %02x", op, _mem.read(PC+2), _mem.read(PC+3));
 		else
 			snprintf(obuf, sizeof(obuf), "%02x %02x", op, op1);
 	} else if (op == 0xed)
@@ -111,7 +111,7 @@ void z80::restore(Checkpoint &s) {
 
 CPU_HOT uint8_t z80::_fetch_op() {
 	_mc(PC, 4);
-	uint8_t op = _mem[PC];
+	uint8_t op = _mem.read(PC);
 	DBG_TEST("%5d MR %04x %02x", cycles(), PC, op);
 	PC++;
 	R++;
@@ -203,12 +203,12 @@ CPU_HOT void z80::daa() {
 CPU_HOT void z80::_step_idx(EXT_OP f) {
 
 	_mc(PC, 3);
-	uint8_t off = _mem[PC];
+	uint8_t off = _mem.read(PC);
 	DBG_TEST("%5d MR %04x %02x", cycles(), PC, off);
 	PC++;
 
 	_mc(PC, 3);
-	uint8_t op = _mem[PC];
+	uint8_t op = _mem.read(PC);
 	DBG_TEST("%5d MR %04x %02x", cycles(), PC, op);
 	_mc(PC, 1);
 	_mc(PC, 1);

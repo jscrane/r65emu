@@ -19,14 +19,11 @@ public:
 		_sr = _acr = _pcr = _ier = _ifr = _porta = _portb = _ddra = _ddrb = 0;
 	}
 
-	void operator=(uint8_t b) override { write(_acc, b); }
-	operator uint8_t() override { return read(_acc); }
-
 	void checkpoint(Checkpoint &) override;
 	void restore(Checkpoint &) override;
 
-	void write(Memory::address, uint8_t);
-	uint8_t read(Memory::address);
+	void write(Memory::address, uint8_t) override;
+	uint8_t read(Memory::address) override;
 
 	void register_irq_handler(std::function<void(bool)> fn) {
 		_irq_handler = fn;

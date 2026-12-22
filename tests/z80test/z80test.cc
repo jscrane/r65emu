@@ -115,7 +115,7 @@ int read_test(FILE *f, z80 &z, Memory &m) {
     
 			if (byte >= 0x100) break;
 
-			m[address++] = byte;
+			m.write(address++, byte);
 		}
 	}
 	return end_tstates2;
@@ -131,12 +131,12 @@ void dump_cpu_state(z80 &z) {
 
 void dump_memory_state(uint8_t b[], Memory &m) {
 	for (unsigned i = 0; i < 0x10000; i++) {
-		if (m[i] == b[i])
+		if (m.read(i) == b[i])
 			continue;
 
 		printf("%04x ", i);
-		for (; i < 0x10000 && m[i] != b[i]; i++)
-			printf("%02x ", (uint8_t)m[i]);
+		for (; i < 0x10000 && m.read(i) != b[i]; i++)
+			printf("%02x ", m.read(i));
 		printf("-1\n");
 	}
 	printf("\n");
@@ -167,8 +167,8 @@ int main(int argc, char *argv[]) {
 	while (true) {
 		uint8_t backup[0x10000];
 		for (unsigned i = 0; i < 0x10000; ) {
-			memory[i++] = 0xde; memory[i++] = 0xad;
-			memory[i++] = 0xbe; memory[i++] = 0xef;
+			memory.write(i++, 0xde); memory.write(i++, 0xad);
+			memory.write(i++, 0xbe); memory.write(i++, 0xef);
 		}
 
 		int end_ts = read_test(fp, cpu, memory);
@@ -176,7 +176,7 @@ int main(int argc, char *argv[]) {
 			break;
 
 		for (unsigned i = 0; i < 0x10000; i++)
-			backup[i] = memory[i];
+			backup[i] = memory.read(i);
 
 		while (cpu.cycles() < (uint32_t)end_ts)
 			cpu.run(1);

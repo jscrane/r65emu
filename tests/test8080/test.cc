@@ -38,7 +38,7 @@ int load_hex(Memory &memory, const char *file) {
 			sscanf(p, "%02x", &x);
 			p += 2;
 			cs += x;
-			memory[a++] = x;
+			memory.write(a++, x);
 		}
 		sscanf(p, "%02x", &x);
 		cs = (1 + ~(cs & 0xff)) & 0xff;
@@ -60,7 +60,7 @@ int load_com(Memory &memory, const char *file, unsigned short a) {
 	}
 	unsigned char c;
 	while (read(fd, &c, 1) == 1)
-		memory[a++] = c;
+		memory.write(a++, c);
 	close(fd);
 	return 0;
 }
@@ -86,7 +86,7 @@ int main(int argc, char *argv[])
 			else if (a == 9) {
 				char c;
 				uint16_t a = cpu.de();
-				while ((c = memory[a++]) != '$')
+				while ((c = memory.read(a++)) != '$')
 					putchar(c);
 				putchar('\n');
 			}
@@ -94,11 +94,11 @@ int main(int argc, char *argv[])
 	});
 	cpu.reset();
 	cpu.run(0x100);
-	memory[0] = 0x76;	// hlt
-	memory[5] = 0x79;	// movac
-	memory[6] = 0xd3;	// out
-	memory[7] = 0x00;	// port 0
-	memory[8] = 0xd9;	// ret
+	memory.write(0, 0x76);	// hlt
+	memory.write(5, 0x79);	// movac
+	memory.write(6, 0xd3);	// out
+	memory.write(7, 0x00);	// port 0
+	memory.write(8, 0xd9);	// ret
 
 	long ops = 0, cycles = cpu.cycles();
 	do {

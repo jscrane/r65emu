@@ -23,7 +23,7 @@ int load(const char *file, Memory &mem) {
 			fprintf(stderr, "short file: %d\n", i);
 			break;
 		}
-		mem[i] = c;
+		mem.write(i, c);
 	}
 	close(f);
 	return 0;
@@ -44,8 +44,8 @@ int main(int argc, char *argv[])
 		return -1;
 
 	// initialise vectored start address
-	memory[0xfffc] = 0x00;
-	memory[0xfffd] = 0x04;
+	memory.write(0xfffc, 0x00);
+	memory.write(0xfffd, 0x04);
 	Memory::address opc = 0xfffc;
 
 	r6502 cpu(memory);
