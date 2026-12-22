@@ -40,8 +40,8 @@ public:
 	};
 
 private:
-	void write(Memory::address offset, uint8_t c);
-	uint8_t read(Memory::address offset);
+	void write(Memory::address offset, uint8_t c) override;
+	uint8_t read(Memory::address offset) override;
 
 	void checkpoint(Checkpoint &, Memory::address, size_t);
 	void restore(Checkpoint &, Memory::address, size_t);

@@ -96,11 +96,11 @@ private:
 	uint8_t read_ddrb() { return _ddrb; }
 	uint8_t read_ddra() { return _ddra; }
 	uint8_t read_t1lo();
-	uint8_t read_t1hi() { return _t1 / 0xff; }
+	uint8_t read_t1hi() { return _t1 >> 8; }
 	uint8_t read_t1llo() { return _t1_latch & 0xff; }
-	uint8_t read_t1lhi() { return _t1_latch / 0xff; }
+	uint8_t read_t1lhi() { return _t1_latch >> 8; }
 	uint8_t read_t2lo();
-	uint8_t read_t2hi() { return _t2 / 0xff; }
+	uint8_t read_t2hi() { return _t2 >> 8; }
 	uint8_t read_sr();
 	uint8_t read_acr() { return _acr; }
 	uint8_t read_pcr() { return _pcr; }

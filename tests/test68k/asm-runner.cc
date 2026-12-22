@@ -37,7 +37,7 @@ int main(int argc, char *argv[]) {
 	uint8_t byte;
 	Memory::address addr = 0x00000000;
 	while (1 == read(fd, &byte, 1)) {
-		memory[addr] = byte;
+		memory.write(addr, byte);
 		// DBG_EMU("%08x: %02x", addr, byte);
 		addr++;
 	}
@@ -53,7 +53,7 @@ int main(int argc, char *argv[]) {
 
 	addr = 0x0100;
 	while (addr < 0x0108) {
-		DBG_EMU("%04x: %02x", addr, (uint8_t)memory[addr]);
+		DBG_EMU("%04x: %02x", addr, memory.read(addr));
 		addr++;
 	}
 }
