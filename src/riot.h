@@ -10,9 +10,6 @@ public:
        	{
 	}
 
-	void operator=(uint8_t b) override { write(_acc, b); }
-	operator uint8_t() override { return read(_acc); }
-
 	void checkpoint(Checkpoint &) override;
 	void restore(Checkpoint &) override;
 
@@ -21,8 +18,8 @@ public:
 	const uint8_t IRQ_EDGE = 0x40;
 	const uint8_t IRQ_TIMER = 0x80;
 
-	void write(Memory::address, uint8_t);
-	uint8_t read(Memory::address);
+	void write(Memory::address, uint8_t) override;
+	uint8_t read(Memory::address) override;
 
 	void write_porta_in(uint8_t, uint8_t);
 	void write_portb_in(uint8_t, uint8_t);

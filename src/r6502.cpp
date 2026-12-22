@@ -41,7 +41,7 @@ void r6502::run(unsigned clocks) {
 		if (_irq && !P.bits.I)
 			irq();
 
-		uint8_t op = _mem[PC];
+		uint8_t op = _mem.read(PC);
 		PC++;
 
 		switch (op) {
@@ -145,7 +145,7 @@ void r6502::status(bool hdr) {
 
 	DBG_CPU("%02x %02x %02x %02x %d%d%d%d%d%d%d%d %04x %02x %" PRIu64,
 		A, X, Y, S, P.bits.N, P.bits.V, P.bits._, P.bits.B,
-		P.bits.D, P.bits.I, P.bits.Z, P.bits.C, PC, (uint8_t)_mem[PC], cycles());
+		P.bits.D, P.bits.I, P.bits.Z, P.bits.C, PC, _mem.read(PC), cycles());
 #endif
 }
 

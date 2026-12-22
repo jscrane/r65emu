@@ -3575,7 +3575,7 @@ CPU_HOT bool m68k::check_aligned(uint32_t addr, bool is_read) {
 }
 
 CPU_HOT uint8_t m68k::read8(uint32_t addr) {
-	return _mem[bus_addr(addr)];
+	return _mem.read(bus_addr(addr));
 }
 
 CPU_HOT uint16_t m68k::read16(uint32_t addr) {
@@ -3596,7 +3596,7 @@ CPU_HOT uint32_t m68k::read32(uint32_t addr) {
 }
 
 CPU_HOT void m68k::write8(uint32_t addr, uint8_t v) {
-	_mem[bus_addr(addr)] = v;
+	_mem.write(bus_addr(addr), v);
 }
 
 CPU_HOT void m68k::write16(uint32_t addr, uint16_t v) {

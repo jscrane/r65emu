@@ -32,7 +32,7 @@ static uint8_t optimes[] PROGMEM = {
 
 void i8080::run(unsigned clocks) {
 	while (clocks--) {
-		uint8_t op = _mem[PC];
+		uint8_t op = _mem.read(PC);
 		PC++;
 		_op(op);
 		cycles(pgm_read_byte(&optimes[op]));
@@ -67,7 +67,7 @@ void i8080::status(bool hdr) {
 		DBG_CPU("_pc_ op aa _bc_ _de_ _hl_ _sp_ szhpci");
 
 	DBG_CPU("%04x %02x %02x %04x %04x %04x %04x %d%d%d%d%d%d",
-		PC, (uint8_t)_mem[PC], A, BC, DE, HL, SP, flags.S, flags.Z, flags.H, flags.P, flags.C, flags.I);
+		PC, _mem.read(PC), A, BC, DE, HL, SP, flags.S, flags.Z, flags.H, flags.P, flags.C, flags.I);
 #endif
 }
 

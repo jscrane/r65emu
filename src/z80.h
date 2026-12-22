@@ -153,15 +153,15 @@ private:
 	inline uint8_t _rb(Memory::address a) {
 		DBG_TEST("%5d MC %04x", cycles(), a);
 		cycles(3);
-		DBG_TEST("%5d MR %04x %02x", cycles(), a, (uint8_t)_mem[a]);
-		return _mem[a];
+		DBG_TEST("%5d MR %04x %02x", cycles(), a, _mem.read(a));
+		return _mem.read(a);
 	}
 
 	inline void _sb(Memory::address a, uint8_t b) {
 		DBG_TEST("%5d MC %04x", cycles(), a);
 		cycles(3);
 		DBG_TEST("%5d MW %04x %02x", cycles(), a, b);
-		_mem[a] = b;
+		_mem.write(a, b);
 	}
 
 	inline void _mc(Memory::address a, int i) {
@@ -1412,9 +1412,9 @@ private:
 				_memptr = PC-1;
 
 				_mc(PC-2, 4);
-				DBG_TEST("%5d MR %04x %02x", cycles(), PC-2, (uint8_t)_mem[PC-2]);
+				DBG_TEST("%5d MR %04x %02x", cycles(), PC-2, _mem.read(PC-2));
 				_mc(PC-1, 4);
-				DBG_TEST("%5d MR %04x %02x", cycles(), PC-1, (uint8_t)_mem[PC-1]);
+				DBG_TEST("%5d MR %04x %02x", cycles(), PC-1, _mem.read(PC-1));
 				R += 2;
 			}
 			DE++;
@@ -1501,9 +1501,9 @@ private:
 				_memptr = PC-1;
 
 				_mc(PC-2, 4);
-				DBG_TEST("%5d MR %04x %02x", cycles(), PC-2, (uint8_t)_mem[PC-2]);
+				DBG_TEST("%5d MR %04x %02x", cycles(), PC-2, _mem.read(PC-2));
 				_mc(PC-1, 4);
-				DBG_TEST("%5d MR %04x %02x", cycles(), PC-1, (uint8_t)_mem[PC-1]);
+				DBG_TEST("%5d MR %04x %02x", cycles(), PC-1, _mem.read(PC-1));
 				R += 2;
 			}
 			DE--;

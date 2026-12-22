@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stddef.h>
+#include <stdint.h>
 
 class Checkpoint;
 
@@ -41,15 +42,15 @@ public:
 		virtual ~Device() {}
 
 		size_t extent() const { return _extent; }
-		virtual void access(address a) { _acc = a-_base; }
 		void base(address a) { _base = a; }
 		address base() const { return _base; }
 
-		virtual void operator=(uint8_t) =0;
-		virtual operator uint8_t() =0;
+		// offset is relative to base()
+		virtual uint8_t read(address offset) =0;
+		virtual void write(address offset, uint8_t b) =0;
 
 	protected:
-		address _acc = 0, _base = 0;
+		address _base = 0;
 
 	private:
 		size_t _extent;
@@ -59,8 +60,8 @@ public:
 	public:
 		Null(size_t extent): Device(extent) {}
 
-		void operator=(uint8_t) override;
-		operator uint8_t() override;
+		uint8_t read(address offset) override;
+		void write(address offset, uint8_t b) override;
 
 		void checkpoint(Checkpoint &) override {};
 		void restore(Checkpoint &) override {};
@@ -75,8 +76,8 @@ public:
 			put(_nd, 0);
 		}
 
-		void operator=(uint8_t) override;
-		operator uint8_t() override;
+		uint8_t read(address offset) override;
+		void write(address offset, uint8_t b) override;
 
 		void checkpoint(Checkpoint &) override;
 		void restore(Checkpoint &) override;
@@ -103,11 +104,16 @@ public:
 		return extent / page_size + (extent % page_size? 1: 0);
 	}
 
-	Device &operator[](address a) const {
+	uint8_t read(address a) const {
 		a &= address_mask;
 		Device *d = get(a);
-		d->access(a);
-		return *d;
+		return d->read(a - d->base());
+	}
+
+	void write(address a, uint8_t b) const {
+		a &= address_mask;
+		Device *d = get(a);
+		d->write(a - d->base(), b);
 	}
 
 	Memory(): _nd(address_size) {

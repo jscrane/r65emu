@@ -69,15 +69,15 @@ static void apply_state(m68k &cpu, Memory &mem, const Json::Value &s) {
 	// seed memory from the sparse "ram" image
 	for (const auto &cell: s["ram"]) {
 		Memory::address addr = (Memory::address)cell[0].asUInt();
-		mem[addr] = (uint8_t)cell[1].asUInt();
+		mem.write(addr, (uint8_t)cell[1].asUInt());
 	}
 
 	// seed the two already-fetched words the real chip would have queued
 	// (see the note at the top of this file)
 	uint16_t w0 = (uint16_t)s["prefetch"][0].asUInt();
 	uint16_t w1 = (uint16_t)s["prefetch"][1].asUInt();
-	mem[pc + 0] = w0 >> 8; mem[pc + 1] = w0 & 0xff;
-	mem[pc + 2] = w1 >> 8; mem[pc + 3] = w1 & 0xff;
+	mem.write(pc + 0, w0 >> 8); mem.write(pc + 1, w0 & 0xff);
+	mem.write(pc + 2, w1 >> 8); mem.write(pc + 3, w1 & 0xff);
 }
 
 struct Mismatch {
@@ -112,7 +112,7 @@ static bool check_state(m68k &cpu, Memory &mem, const Json::Value &s,
 	for (const auto &cell: s["ram"]) {
 		Memory::address addr = (Memory::address)cell[0].asUInt();
 		uint8_t expected = (uint8_t)cell[1].asUInt();
-		uint8_t actual = mem[addr];
+		uint8_t actual = mem.read(addr);
 		bool is_ssw = (addr == cpu.ssp() + 1) && ((expected & 0x0f) == (actual & 0x0f));
 		if (expected != actual && (all_errors || !is_ssw)) {
 			char field[32];

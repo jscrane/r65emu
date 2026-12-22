@@ -6,9 +6,6 @@ class spiram: public Memory::Device {
 public:
 	spiram(SpiRAM &sram, size_t bytes): Memory::Device(bytes), spiRam(sram) {}
 
-	virtual void operator=(uint8_t c) override { put(_acc, c); }
-	virtual operator uint8_t() override { return get(_acc); }
-
 	virtual void checkpoint(Checkpoint &c) override { checkpoint(c, 0, extent()); }
 	virtual void restore(Checkpoint &c) override { restore(c, 0, extent()); }
 
@@ -20,12 +17,12 @@ public:
 			_block_offset = _sr.allocate(size);
 		}
 
-		void operator=(uint8_t c) override {
-			_sr.put(_acc + _block_offset, c);
+		void write(Memory::address a, uint8_t c) override {
+			_sr.write(a + _block_offset, c);
 		}
 
-		operator uint8_t() override {
-			return _sr.get(_acc + _block_offset);
+		uint8_t read(Memory::address a) override {
+			return _sr.read(a + _block_offset);
 		}
 
 		void checkpoint(Checkpoint &c) override {
@@ -43,12 +40,10 @@ public:
 	};
 
 private:
-	void put(Memory::address offset, uint8_t c);
-
-	uint8_t get(Memory::address offset);
+	void write(Memory::address offset, uint8_t c) override;
+	uint8_t read(Memory::address offset) override;
 
 	void checkpoint(Checkpoint &, Memory::address, size_t);
-
 	void restore(Checkpoint &, Memory::address, size_t);
 
 	Memory::address _next_block = 0;

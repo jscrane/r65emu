@@ -8,12 +8,12 @@
 #include "memory.h"
 #include "spiram.h"
 
-void spiram::put(Memory::address a, uint8_t b)
+void spiram::write(Memory::address a, uint8_t b)
 {
 	spiRam.write_byte(a, b);
 }
 
-uint8_t spiram::get(Memory::address a)
+uint8_t spiram::read(Memory::address a)
 {
 	return spiRam.read_byte(a);
 }
