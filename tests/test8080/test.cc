@@ -100,11 +100,11 @@ int main(int argc, char *argv[])
 	memory.write(7, 0x00);	// port 0
 	memory.write(8, 0xd9);	// ret
 
-	long ops = 0, cycles = cpu.cycles();
+	uint64_t ops = 0, cycles = cpu.cycles();
 	do {
 		cpu.run(1);
 		ops++;
 	} while (cpu.pc() != 0x0000);
 
-	printf("Ran %ld instructions in %d cycles\n", ops, cpu.cycles() - cycles);
+	printf("Ran %ld instructions in %ld cycles\n", ops, cpu.cycles() - cycles);
 }
