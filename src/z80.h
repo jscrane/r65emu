@@ -173,6 +173,7 @@ private:
 #if defined(Z80TEST)
 		return _rb(a) + (_rb(a+1) << 8);
 #else
+		cycles(6);
 		return _mem.read_le(a);
 #endif
 	}
@@ -183,6 +184,7 @@ private:
 		_sb(a+1, w >> 8);
 #else
 		_mem.write_le(a, w);
+		cycles(6);
 #endif
 	}
 
