@@ -117,21 +117,53 @@ public:
 	}
 
 	uint16_t read_le(address a) const {
-		return read(a) | (read(a+1) << 8);
+		a &= address_mask;
+		Device *d = get(a);
+		address off = a - d->base();
+		uint8_t lo = d->read(off), hi;
+		if (off + 1 == d->extent()) {
+			d = get(a+1);
+			hi = d->read(0);
+		} else
+			hi = d->read(off + 1);
+		return lo | (hi << 8);
 	}
 
-	void write_le(address a, uint16_t b) const {
-		write(a, b & 0xff);
-		write(a+1, b >> 8);
+	void write_le(address a, uint16_t w) const {
+		a &= address_mask;
+		Device *d = get(a);
+		address off = a - d->base();
+		d->write(off, w & 0xff);
+		if (off + 1 == d->extent()) {
+			d = get(a+1);
+			d->write(0, w >> 8);
+		} else
+			d->write(off + 1, w >> 8);
 	}
 
 	uint16_t read_be(address a) const {
-		return read(a+1) | (read(a) << 8);
+		a &= address_mask;
+		Device *d = get(a);
+		address off = a - d->base();
+		uint8_t hi = d->read(off), lo;
+		if (off + 1 == d->extent()) {
+			d = get(a+1);
+			lo = d->read(0);
+		} else
+			lo = d->read(off + 1);
+		return lo | (hi << 8);
 	}
 
-	void write_be(address a, uint16_t b) const {
-		write(a+1, b & 0xff);
-		write(a, b >> 8);
+	void write_be(address a, uint16_t w) const {
+		a &= address_mask;
+		Device *d = get(a);
+		address off = a - d->base();
+		d->write(off, w >> 8);
+		if (off + 1 == d->extent()) {
+			d = get(a+1);
+			d->write(0, w & 0xff);
+		} else
+			d->write(off + 1, w & 0xff);
 	}
 
 	Memory(): _nd(address_size) {
