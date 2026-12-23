@@ -140,7 +140,7 @@ public:
 		address off = a - d->base();
 		if (off + 1 < d->extent())
 			return d->read_le(off);
-		uint8_t lo = d->read(off), hi = get(a+1)->read(0);
+		uint8_t lo = d->read(off), hi = read(a+1);
 		return lo | (hi << 8);
 	}
 
@@ -150,7 +150,7 @@ public:
 		address off = a - d->base();
 		if (off + 1 == d->extent()) {
 			d->write(off, w & 0xff);
-			get(a+1)->write(0, w >> 8);
+			write(a+1, w >> 8);
 		} else
 			d->write_le(off, w);
 	}
@@ -161,7 +161,7 @@ public:
 		address off = a - d->base();
 		if (off + 1 < d->extent())
 			return d->read_be(off);
-		uint8_t hi = d->read(off), lo = get(a+1)->read(0);
+		uint8_t hi = d->read(off), lo = read(a+1);
 		return lo | (hi << 8);
 	}
 
@@ -171,7 +171,7 @@ public:
 		address off = a - d->base();
 		if (off + 1 == d->extent()) {
 			d->write(off, w >> 8);
-			get(a+1)->write(0, w & 0xff);
+			write(a+1, w & 0xff);
 		} else
 			d->write_be(off, w);
 	}
