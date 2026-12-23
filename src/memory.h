@@ -49,6 +49,24 @@ public:
 		virtual uint8_t read(address offset) =0;
 		virtual void write(address offset, uint8_t b) =0;
 
+		virtual uint16_t read_le(address offset) {
+			return read(offset) | (read(offset + 1) << 8);
+		}
+
+		virtual void write_le(address offset, uint16_t w) {
+			write(offset, w & 0xff);
+			write(offset + 1, w >> 8);
+		}
+
+		virtual uint16_t read_be(address offset) {
+			return read(offset + 1) | (read(offset) << 8);
+		}
+
+		virtual void write_be(address offset, uint16_t w) {
+			write(offset + 1, w & 0xff);
+			write(offset, w >> 8);
+		}
+
 	protected:
 		address _base = 0;
 
@@ -120,12 +138,9 @@ public:
 		a &= address_mask;
 		Device *d = get(a);
 		address off = a - d->base();
-		uint8_t lo = d->read(off), hi;
-		if (off + 1 == d->extent()) {
-			d = get(a+1);
-			hi = d->read(0);
-		} else
-			hi = d->read(off + 1);
+		if (off + 1 < d->extent())
+			return d->read_le(off);
+		uint8_t lo = d->read(off), hi = get(a+1)->read(0);
 		return lo | (hi << 8);
 	}
 
@@ -133,24 +148,20 @@ public:
 		a &= address_mask;
 		Device *d = get(a);
 		address off = a - d->base();
-		d->write(off, w & 0xff);
 		if (off + 1 == d->extent()) {
-			d = get(a+1);
-			d->write(0, w >> 8);
+			d->write(off, w & 0xff);
+			get(a+1)->write(0, w >> 8);
 		} else
-			d->write(off + 1, w >> 8);
+			d->write_le(off, w);
 	}
 
 	uint16_t read_be(address a) const {
 		a &= address_mask;
 		Device *d = get(a);
 		address off = a - d->base();
-		uint8_t hi = d->read(off), lo;
-		if (off + 1 == d->extent()) {
-			d = get(a+1);
-			lo = d->read(0);
-		} else
-			lo = d->read(off + 1);
+		if (off + 1 < d->extent())
+			return d->read_be(off);
+		uint8_t hi = d->read(off), lo = get(a+1)->read(0);
 		return lo | (hi << 8);
 	}
 
@@ -158,12 +169,11 @@ public:
 		a &= address_mask;
 		Device *d = get(a);
 		address off = a - d->base();
-		d->write(off, w >> 8);
 		if (off + 1 == d->extent()) {
-			d = get(a+1);
-			d->write(0, w & 0xff);
+			d->write(off, w >> 8);
+			get(a+1)->write(0, w & 0xff);
 		} else
-			d->write(off + 1, w & 0xff);
+			d->write_be(off, w);
 	}
 
 	Memory(): _nd(address_size) {
