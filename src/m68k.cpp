@@ -3582,9 +3582,7 @@ CPU_HOT uint16_t m68k::read16(uint32_t addr) {
 	if (!check_aligned(addr, true))
 		return 0;
 	_fault_data += 4;
-	uint16_t hi = read8(addr);
-	uint16_t lo = read8(addr+1);
-	return (hi << 8) | lo;
+	return _mem.read_be(addr);
 }
 
 CPU_HOT uint32_t m68k::read32(uint32_t addr) {
@@ -3603,8 +3601,7 @@ CPU_HOT void m68k::write16(uint32_t addr, uint16_t v) {
 	if (!check_aligned(addr, false))
 		return;
 	_fault_data += 4;
-	write8(addr, v >> 8);
-	write8(addr+1, v & 0xff);
+	_mem.write_be(addr, v);
 }
 
 CPU_HOT void m68k::write32(uint32_t addr, uint32_t v) {

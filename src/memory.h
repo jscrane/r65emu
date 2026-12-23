@@ -116,6 +116,24 @@ public:
 		d->write(a - d->base(), b);
 	}
 
+	uint16_t read_le(address a) const {
+		return read(a) | (read(a+1) << 8);
+	}
+
+	void write_le(address a, uint16_t b) const {
+		write(a, b & 0xff);
+		write(a+1, b >> 8);
+	}
+
+	uint16_t read_be(address a) const {
+		return read(a+1) | (read(a) << 8);
+	}
+
+	void write_be(address a, uint16_t b) const {
+		write(a+1, b & 0xff);
+		write(a, b >> 8);
+	}
+
 	Memory(): _nd(address_size) {
 		put(_nd, 0x0000);
 	}
