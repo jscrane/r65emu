@@ -189,8 +189,13 @@ private:
 	}
 
 	inline void _sw2(Memory::address a, uint16_t w) {
+#if defined(Z80TEST)
 		_sb(a+1, w >> 8);
 		_sb(a, w & 0xff);
+#else
+		_mem.write_le(a, w);
+		cycles(6);
+#endif
 	}
 
 	inline uint16_t _rwpc() {
