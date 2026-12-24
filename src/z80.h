@@ -170,17 +170,32 @@ private:
 	}
 
 	inline uint16_t _rw(Memory::address a) {
+#if defined(Z80TEST)
 		return _rb(a) + (_rb(a+1) << 8);
+#else
+		cycles(6);
+		return _mem.read_le(a);
+#endif
 	}
 
 	inline void _sw(Memory::address a, uint16_t w) {
+#if defined(Z80TEST)
 		_sb(a, w & 0xff);
 		_sb(a+1, w >> 8);
+#else
+		_mem.write_le(a, w);
+		cycles(6);
+#endif
 	}
 
 	inline void _sw2(Memory::address a, uint16_t w) {
+#if defined(Z80TEST)
 		_sb(a+1, w >> 8);
 		_sb(a, w & 0xff);
+#else
+		_mem.write_le(a, w);
+		cycles(6);
+#endif
 	}
 
 	inline uint16_t _rwpc() {

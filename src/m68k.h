@@ -92,9 +92,9 @@ private:
 	void write_long_postinc(int reg, uint32_t v);
 
 	inline uint16_t fetch16() {
-		uint16_t hi = read8(PC++);
-		uint16_t lo = read8(PC++);
-		return (hi << 8) | lo;
+		uint16_t w = _mem.read_be(PC);
+		PC += 2;
+		return w;
 	}
 
 	inline uint32_t fetch32() {

@@ -84,7 +84,7 @@ private:
 	static const Memory::address ibvec = 0xfffe;
 	
 	inline Memory::address vector(Memory::address v) {
-		return (_mem.read(v+1) << 8) | _mem.read(v);
+		return _mem.read_le(v);
 	}
 
 	inline bool page_change(Memory::address a, Memory::address b) {
@@ -120,7 +120,7 @@ private:
 	inline Memory::address _zx() { return (_z()+X) & 0xff; }
 	inline Memory::address _zy() { return (_z()+Y) & 0xff; }
 	inline Memory::address _i(Memory::address a) {
-		return (_mem.read(a+1)<<8)|_mem.read(a);
+		return _mem.read_le(a);
 	}
 	inline Memory::address _ix() { return _i(_zx()); }
 	inline Memory::address _iy() { return _i(_z())+Y; }

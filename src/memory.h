@@ -49,6 +49,24 @@ public:
 		virtual uint8_t read(address offset) =0;
 		virtual void write(address offset, uint8_t b) =0;
 
+		virtual uint16_t read_le(address offset) {
+			return read(offset) | (read(offset + 1) << 8);
+		}
+
+		virtual void write_le(address offset, uint16_t w) {
+			write(offset, w & 0xff);
+			write(offset + 1, w >> 8);
+		}
+
+		virtual uint16_t read_be(address offset) {
+			return read(offset + 1) | (read(offset) << 8);
+		}
+
+		virtual void write_be(address offset, uint16_t w) {
+			write(offset + 1, w & 0xff);
+			write(offset, w >> 8);
+		}
+
 	protected:
 		address _base = 0;
 
@@ -114,6 +132,48 @@ public:
 		a &= address_mask;
 		Device *d = get(a);
 		d->write(a - d->base(), b);
+	}
+
+	uint16_t read_le(address a) const {
+		a &= address_mask;
+		Device *d = get(a);
+		address off = a - d->base();
+		if (off + 1 < d->extent())
+			return d->read_le(off);
+		uint8_t lo = d->read(off), hi = read(a+1);
+		return lo | (hi << 8);
+	}
+
+	void write_le(address a, uint16_t w) const {
+		a &= address_mask;
+		Device *d = get(a);
+		address off = a - d->base();
+		if (off + 1 == d->extent()) {
+			d->write(off, w & 0xff);
+			write(a+1, w >> 8);
+		} else
+			d->write_le(off, w);
+	}
+
+	uint16_t read_be(address a) const {
+		a &= address_mask;
+		Device *d = get(a);
+		address off = a - d->base();
+		if (off + 1 < d->extent())
+			return d->read_be(off);
+		uint8_t hi = d->read(off), lo = read(a+1);
+		return lo | (hi << 8);
+	}
+
+	void write_be(address a, uint16_t w) const {
+		a &= address_mask;
+		Device *d = get(a);
+		address off = a - d->base();
+		if (off + 1 == d->extent()) {
+			d->write(off, w >> 8);
+			write(a+1, w & 0xff);
+		} else
+			d->write_be(off, w);
 	}
 
 	Memory(): _nd(address_size) {

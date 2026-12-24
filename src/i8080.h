@@ -74,12 +74,11 @@ private:
 	void _op(uint8_t op);
 
 	inline uint16_t _rw(Memory::address a) {
-		return _mem.read(a) + (_mem.read(a+1) << 8);
+		return _mem.read_le(a);
 	}
 
 	inline void _sw(Memory::address a, uint16_t w) {
-		_mem.write(a, (w & 0xff));
-		_mem.write(a+1, (w >> 8));
+		_mem.write_le(a, w);
 	}
 
 	inline void _szp(uint8_t r) {
